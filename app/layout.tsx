@@ -10,7 +10,9 @@ import "./globals.css";
 import "./experience.css";
 import "./enhancements.css";
 import "./admin-modal-fix.css";
+import "./pages.css";
 import { LanguageProvider } from "./components/LanguageProvider";
+import { SiteContentProvider } from "./components/SiteContent";
 import { SiteExperience } from "./components/SiteExperience";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://iard-academy.org";
@@ -29,5 +31,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ar" dir="rtl"><body><LanguageProvider><SiteExperience />{children}</LanguageProvider><noscript><style>{".site-intro{display:none!important}"}</style></noscript></body></html>;
+  return <html lang="ar" dir="rtl"><body><LanguageProvider><SiteContentProvider><SiteExperience />{children}</SiteContentProvider></LanguageProvider><noscript><style>{".site-intro{display:none!important}"}</style></noscript></body></html>;
 }

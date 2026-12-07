@@ -5,20 +5,24 @@ import { usePathname } from "next/navigation";
 import { Languages, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "./LanguageProvider";
+import { useSiteText } from "./SiteContent";
 
 export function SiteHeader() {
   const { lang, toggle } = useLanguage();
+  const { tx,image } = useSiteText();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const links = [
-    ["/", lang === "ar" ? "الرئيسية" : "Home"],
-    ["/courses", lang === "ar" ? "الكورسات" : "Courses"],
-    ["/verify", lang === "ar" ? "ابحث عن معلوماتك" : "Verify Certificate"],
+    ["/", tx("nav.home")],
+    ["/courses", tx("nav.courses")],
+    ["/centers", tx("nav.centers")],
+    ["/about", tx("nav.about")],
+    ["/verify", tx("nav.verify")],
   ];
   return <header className="site-header"><div className="container header-inner">
     <Link className="brand" href="/" aria-label={lang === "ar" ? "الأكاديمية الدولية — الرئيسية" : "I.A.R.D — Home"}>
-      <img src="/brand/iard-symbol.png" width="47" height="47" alt="I.A.R.D" />
-      <span><strong>I.A.R.D</strong><small>{lang === "ar" ? "الأكاديمية الدولية" : "INTERNATIONAL ACADEMY"}</small></span>
+      <img src={image("brand.logo","/brand/iard-symbol.png")} width="47" height="47" alt="I.A.R.D" />
+      <span><strong>I.A.R.D</strong><small>{tx("brand.tagline")}</small></span>
     </Link>
     <nav id="main-navigation" className={open ? "open" : ""} aria-label={lang === "ar" ? "التنقل الرئيسي" : "Main navigation"} onKeyDown={e => { if (e.key === "Escape") { setOpen(false); document.getElementById("menu-toggle")?.focus(); } }}>
       {links.map(([href, label]) => <Link href={href} key={href} aria-current={(href === "/" ? pathname === "/" : pathname.startsWith(href)) ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>)}

@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { writeUpload, deleteUpload } from "./storage.js";
+
 import sharp from "sharp";
-import { config } from "./config.js";
+
 
 const invalid = message => Object.assign(new Error(message), { status: 400 });
-const allowed = new Set(["code", "slug", "title", "summary", "description", "category", "categoryId", "difficulty", "duration", "modules", "price", "currency", "instructor", "learningOutcomes", "curriculum", "details", "format", "imageUrl", "certificateSampleUrl", "brochureUrl", "featured", "status", "sortOrder", "seo"]);
+const allowed = new Set(["code", "slug", "title", "summary", "description", "category", "categoryId", "difficulty", "duration", "modules", "price", "currency", "instructor", "learningOutcomes", "curriculum", "details", "format", "deliveryMode", "programType", "imageUrl", "certificateSampleUrl", "brochureUrl", "featured", "status", "sortOrder", "seo"]);
 
 export function coursePayload(req) {
   let source = req.body;
@@ -40,8 +40,10 @@ export async function saveCourseAssets(files = {}) {
       if ((metadata.pages || 1) > 1 || !["jpeg", "png", "webp"].includes(metadata.format)) throw new Error("Unsupported image");
       if (field === "certificateSample" && metadata.format !== "png") throw new Error("PNG required");
       data = field === "certificateSample"
-        ? await image.png().toBuffer()
-        : await image.rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
+        // Lossless PNG with maximum compression: smaller file, identical pixels.
+        ? await image.png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer()
+        // High-quality WebP: visually lossless at a fraction of the size.
+        : await image.rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82, effort: 6, smartSubsample: true }).toBuffer();
     } catch {
       throw invalid(field === "certificateSample" ? "Certificate sample must be a valid, non-animated PNG image" : "Course image is invalid or too large");
     }
@@ -49,16 +51,16 @@ export async function saveCourseAssets(files = {}) {
   }
   const now = new Date();
   const folder = `courses/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-  const directory = path.join(config.uploadDir, folder);
+
   const written = [];
-  const cleanup = async () => { await Promise.all(written.map(file => fs.unlink(file).catch(() => {}))); };
+  const cleanup = async () => { await Promise.all(written.map(file => deleteUpload(file).catch(() => {}))); };
   const fields = {};
   try {
-    if (outputs.length) await fs.mkdir(directory, { recursive: true });
+
     for (const output of outputs) {
       const name = `${crypto.randomUUID()}.${output.extension}`;
-      const file = path.join(directory, name);
-      await fs.writeFile(file, output.data, { flag: "wx" });
+      const file = `${folder}/${name}`;
+      await writeUpload(file, output.data);
       written.push(file);
       fields[output.target] = `/uploads/${folder}/${name}`;
     }

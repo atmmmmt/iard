@@ -1,4 +1,4 @@
 export function isPrimaryPage(pathname: string | null) {
   const path = (pathname || "").replace(/\/+$/, "") || "/";
-  return ["/", "/courses", "/verify"].includes(path);
+  return ["/", "/courses", "/centers", "/about", "/verify"].includes(path);
 }

@@ -44,6 +44,9 @@ const course = new Schema({
   curriculum: [{ ar: String, en: String }],
   details: bi,
   format: bi,
+  // online = remote, offline = in-person at a center, hybrid = both.
+  programType: { type: String, enum: ["training", "diploma"], default: "training", index: true },
+  deliveryMode: { type: String, enum: ["online", "offline", "hybrid"], default: "offline", index: true },
   imageUrl: String,
   certificateSampleUrl: String,
   brochureUrl: String,
@@ -74,13 +77,20 @@ const certificate = new Schema({
   student: { type: Schema.Types.ObjectId, ref: "Student", required: true, index: true },
   course: { type: Schema.Types.ObjectId, ref: "Course", index: true },
   courseTitle: bi,
-  issueDate: { type: Date, required: true },
+  issueDate: { type: Date, required: true, default: Date.now },
   expiryDate: Date,
   grade: bi,
   originalFileUrl: String,
   optimizedImageUrl: String,
   mimeType: String,
   fileSize: Number,
+  // Optional second attachment shown next to the certificate: the student's grade transcript.
+  transcript: {
+    originalFileUrl: String,
+    optimizedImageUrl: String,
+    mimeType: String,
+    fileSize: Number,
+  },
   status: { type: String, enum: ["verified", "revoked", "expired"], default: "verified", index: true },
   notes: String,
 }, { timestamps: true });
@@ -95,6 +105,47 @@ const setting = new Schema({
   social: { facebook: String, instagram: String, linkedin: String },
   logoUrl: String,
   defaultLanguage: { type: String, enum: ["ar", "en"], default: "ar" },
+  // Editable website copy. Stored as a list because content keys contain dots ("home.hero.title").
+  texts: [{ _id: false, k: { type: String, required: true }, ar: String, en: String, hidden: Boolean }],
+  appearance: {
+    images: [{ _id: false, k: String, url: String }],
+    icons: [{ _id: false, k: String, value: String }],
+    hiddenSections: [String],
+  },
+}, { timestamps: true });
+
+const center = new Schema({
+  name: {
+    ar: { type: String, required: true, trim: true },
+    en: { type: String, required: true, trim: true },
+  },
+  slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  city: bi,
+  country: bi,
+  address: bi,
+  summary: bi,
+  description: bi,
+  services: [{ _id: false, ar: String, en: String }],
+  phone: String,
+  whatsapp: String,
+  email: String,
+  website: String,
+  mapUrl: String,
+  accreditedSince: String,
+  logoUrl: String,
+  coverUrl: String,
+  active: { type: Boolean, default: true, index: true },
+  sortOrder: { type: Number, default: 0 },
+}, { timestamps: true });
+
+const trainerAccreditation = new Schema({
+  accreditationNumber: { type: String, required: true, unique: true, uppercase: true, trim: true },
+  trainerName: { ar: String, en: String },
+  trainingTitle: { ar: String, en: String },
+  issueDate: { type: Date, required: true },
+  expiryDate: { type: Date, required: true },
+  imageUrl: { type: String, required: true },
+  active: { type: Boolean, default: true, index: true },
 }, { timestamps: true });
 
 const audit = new Schema({
@@ -113,4 +164,6 @@ export const Course = model("Course", course);
 export const Student = model("Student", student);
 export const Certificate = model("Certificate", certificate);
 export const SiteSetting = model("SiteSetting", setting);
+export const Center = model("Center", center);
+export const TrainerAccreditation = model("TrainerAccreditation", trainerAccreditation);
 export const AuditLog = model("AuditLog", audit);
