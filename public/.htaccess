@@ -16,6 +16,15 @@ ErrorDocument 404 /404.html
   RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 
   RewriteRule ^(?:api|uploads)(?:/.*)?$ /iard-api-proxy.php [L,QSA]
+  # Next.js 16 static segment prefetch paths use flattened dot separators.
+  RewriteRule ^(about|verify|admin|courses|centers)/__next\.([a-z-]+)\.__PAGE__\.txt$ /$1/__next.$2/__PAGE__.txt [L]
+  RewriteRule ^admin/login/__next\.admin\.login\.__PAGE__\.txt$ /admin/login/__next.admin/login/__PAGE__.txt [L]
+  RewriteRule ^admin/login/__next\.admin\.login\.txt$ /admin/login/__next.admin/login.txt [L]
+  RewriteRule ^admin/login/__next\.admin/login\.__PAGE__\.txt$ /admin/login/__next.admin/login/__PAGE__.txt [L]
+
+  # Existing exported files must not be interpreted as dynamic slugs.
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
 
   # Dynamic routes → prerendered placeholder page (the page reads the real id from the URL)
   RewriteRule ^courses/(?!_/)[^/]+/?$ /courses/_/index.html [L]
